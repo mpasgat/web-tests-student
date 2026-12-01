@@ -56,16 +56,44 @@ npm run report
 
 При падении Playwright сохраняет screenshot и trace в test-results. В HTML-отчёте можно открыть trace; локально его также можно посмотреть командой `npx playwright show-trace`, указав путь к trace.zip. Результаты запусков и данные сессии исключены из Git.
 
-## Первая практика
+## Структура проекта
 
-В [tests/empty-login.spec.js](tests/empty-login.spec.js) реализуйте **один test()**:
+Тест первой практики перенесён на Page Object в [tests/practice/login.spec.js](tests/practice/login.spec.js), старый tests/empty-login.spec.js удалён.
 
-1. Откройте главную страницу.
-2. Откройте форму входа.
-3. Отправьте форму с пустыми email и паролем.
-4. Проверьте сообщения **«Email обязателен»** и **«Пароль обязателен»**.
+| Модуль | Что делает |
+| --- | --- |
+| [pages/basePage.js](pages/basePage.js) | Хранит page текущего теста, `open(path)` открывает страницу |
+| [pages/mainPage.js](pages/mainPage.js) | Главная: `openLogin()` открывает попап входа, `openProfile()` открывает профиль через меню пользователя |
+| [pages/loginPopupPage.js](pages/loginPopupPage.js) | Попап входа: кнопка отправки, ошибки email и пароля, `submit()`, `openRegistration()` |
+| [pages/registrationPage.js](pages/registrationPage.js) | Форма регистрации, `register({ firstName, email, password })` |
+| [pages/profilePage.js](pages/profilePage.js) | Профиль: локатор email |
+| [helpers/auth.js](helpers/auth.js) | `login()` получает сессию через `POST /api/v1/auth/login`, `applyAuthToLocalStorage()` кладёт её в localStorage и открывает главную |
+| [fixtures/auth.fixture.js](fixtures/auth.fixture.js) | Фикстура `authedPage` — страница с уже выполненным входом |
+| [configs/environment.js](configs/environment.js) | Читает .env, отдаёт `baseURL` и `loadCredentials()` |
 
-Все пять TODO относятся к одному тесту. Локаторы найдите самостоятельно в DevTools. Подробности и критерии готовности — в [задании первой практики](docs/01-first-test.md).
+В [tests/practice/login.spec.js](tests/practice/login.spec.js) три теста, каждый разбит на Arrange, Act и Assert:
+
+1. **Пустая форма** — гостевая page, проверяются «Email обязателен» и «Пароль обязателен».
+2. **Вход через API** — `authedPage`, через меню открывается профиль и проверяется email из `E2E_USER_EMAIL`.
+3. **★ Регистрация** — гостевая page, регистрируется новый пользователь, в профиле проверяется введённый email.
+
+Для теста входа через API скопируйте `.env.example` в `.env` и заполните `E2E_USER_EMAIL` и `E2E_USER_PASSWORD`. Без .env гостевые тесты тоже запускаются.
+
+```bash
+# Весь набор
+npm test -- tests/practice
+
+# Каждый тест отдельно
+npm test -- tests/practice -g "пустая форма"
+npm test -- tests/practice -g "вход через API"
+npm test -- tests/practice -g "регистрация"
+
+# Весь набор три раза подряд
+npm test -- tests/practice --repeat-each=3
+
+# Отчёт
+npm run report
+```
 
 ## Сохранение работы
 
